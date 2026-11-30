@@ -20,8 +20,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
+          cache: ${{ vars.RUNNER == '' && 'npm' || '' }}
       - run: npm ci
+      # The self-hosted runner has no Chrome and no sudo: fetch Playwright's Chromium into the user's
+      # cache (no system dependencies) and point the determinism test at it.
+      - name: Install Chromium (self-hosted, no sudo)
+        if: vars.RUNNER != ''
+        run: |
+          npx playwright-core install chromium
+          echo "CHROME_PATH=$(cd apps/web && node -e "console.log(require('playwright-core').chromium.executablePath())")" >> "$GITHUB_ENV"
       - run: npm test
       - run: npm run check
       - run: npm run build
